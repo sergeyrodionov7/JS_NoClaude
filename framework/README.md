@@ -1,16 +1,75 @@
-# React + Vite
+# Часть 3 - форма входа на React
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Учебная форма входа по телефону и паролю на React. Галочка «Запомнить меня» позволяет подставить телефон при следующем открытии формы.
 
-Currently, two official plugins are available:
+## Как запустить
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Если установлен nvm, запускаю так из корня репозитория:
 
-## React Compiler
+```
+cd framework
+nvm install
+nvm use
+npm ci
+npm run serve
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Потом открываю адрес из терминала. Обычно это http://localhost:5173.
 
-## Expanding the ESLint configuration
+Данные для пробного входа:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- телефон — `+7 (999) 123-45-67` или `8 (999) 123-45-67`;
+- пароль — `dodo1234`.
+
+Тестовые данные проверяются в браузере. Кнопки MAX и VK показывают сообщение о том, что вход через них недоступен.
+
+## ❓ Почему React, Vite и TypeScript
+
+На React удобно собрать форму из небольших компонентов. Поля телефона и пароля используют один `LoginField`. У них одинаковая разметка, а подпись, тип поля и состояние ошибки передаются отдельно.
+
+Выбрал Vite, потому что через него можно запустить форму для разработки и собрать готовую версию. Плагин React обрабатывает JSX и обновляет страницу при изменении компонентов.
+
+В TypeScript включил `strict`, чтобы проверять свойства компонентов и учитывать случаи, когда значения нет. Например, `LoginField` принимает только `tel` или `password`, а результат чтения из хранилища может быть `null`. Типы проверяет `tsc --noEmit`, сборку делает Vite.
+
+## ❓ Почему npm, ESLint и Prettier
+
+Выбрал npm, потому что он ставится вместе с Node.js. Версию Node записал в `.nvmrc`, а `npm ci` ставит зависимости по `package-lock.json`. Так проект можно запустить с теми же версиями пакетов.
+
+В ESLint включил рекомендованные правила для JavaScript и TypeScript, чтобы ловить ошибки вроде неиспользуемых переменных. Правила React проверяют, как вызываются хуки, и помогают с обновлением компонентов в Vite. Prettier отвечает за оформление файлов. Два пробела, одинарные кавычки и переводы строк LF задал в конфиге, чтобы форматирование было одинаковым на разных системах.
+
+## ❓ Почему Zustand
+
+Форма показывает сообщение о входе, а кнопки MAX и VK выводят свои сообщения в том же месте. Выбрал Zustand, потому что оба компонента могут работать с одним сообщением без передачи обработчиков через `App`. В хранилище держу только текст и тип сообщения. Телефон, пароль и галочку читаю через `FormData` при отправке формы.
+
+## ❓ Почему localStorage
+
+Телефон должен подставляться и после закрытия вкладки, поэтому сохраняю его в `localStorage` после успешного входа с галочкой. При входе без галочки удаляю сохранённый номер. Пароль остаётся в поле формы, потому что данные в `localStorage` можно прочитать из браузера.
+
+## ❓ Почему Vitest и React Testing Library
+
+Выбрал Vitest, потому что он использует конфиг Vite и запускает тесты с TSX. В настройках указал jsdom, чтобы тесты могли работать с разметкой и `localStorage` без открытия браузера. React Testing Library помогает находить поля по подписям, а `user-event` - вводить данные и нажимать кнопки.
+
+Проверяю пустые поля, формат телефона, длину пароля, неверный пароль и кнопки MAX и VK. В тесте успешного входа ввожу номер с восьмёрки и проверяю, что номер сохранился с `+7` и подставился при повторном открытии формы.
+
+## ❓ Вёрстка и доступность
+
+Использовал Flexbox, потому что поля в карточке идут столбцом, а кнопки MAX и VK стоят в ряд. На ширине до `800px` уменьшаю отступы вокруг формы и текст в шапке. При ширине до `500px` ставлю кнопки друг под другом, чтобы им хватало места.
+
+У полей есть подписи, а у кнопок и полей виден фокус при переходе клавишей Tab. Ошибочные поля отмечаю через `aria-invalid`. Сообщение выводится в блоке с `role="status"`, чтобы скринридер мог его озвучить.
+
+## Что где
+
+- `App.tsx` - шапка, фон, карточка и подвал.
+- `components/LoginForm.tsx` - форма, проверка при отправке и запоминание телефона.
+- `components/LoginField.tsx` - общий компонент полей телефона и пароля.
+- `components/SocialButtons.tsx` - кнопки MAX и VK.
+- `loginStore.ts` - общее сообщение для формы и кнопок соцсетей.
+- `login.ts` - проверка полей и данных для входа.
+
+## Команды
+
+- `npm run check` - линтер, форматирование, тесты, проверка типов и сборка.
+- `npm test` - только тесты.
+- `npm run lint:fix` - исправить то, что может исправить линтер.
+- `npm run format` - отформатировать файлы.
+- `npm run preview` - открыть собранный проект после `npm run build`.
